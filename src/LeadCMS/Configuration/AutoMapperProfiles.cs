@@ -36,13 +36,20 @@ public class AutoMapperProfiles : Profile
 {
     public AutoMapperProfiles()
     {
+        // PropertyNeedsMapping never sees a null Nullable<T> that maps onto a non-nullable T: AutoMapper hands
+        // it default(T) instead. Without a map like these, a PATCH or import that leaves out such a member
+        // overwrites the stored value with default(T), which for an enum is its first member.
         CreateMap<bool?, bool>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<int?, int>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<decimal?, decimal>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<List<DnsRecord>?, List<DnsRecord>>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<Dictionary<string, string>?, Dictionary<string, string>>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<string?[], string?[]>().ConvertUsing((src, dest) => src ?? dest);
+        CreateMap<AnswerStatus?, AnswerStatus>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<CommentStatus?, CommentStatus>().ConvertUsing((src, dest) => src ?? dest);
+        CreateMap<ContentFormat?, ContentFormat>().ConvertUsing((src, dest) => src ?? dest);
+        CreateMap<EmailTemplateCategory?, EmailTemplateCategory>().ConvertUsing((src, dest) => src ?? dest);
+        CreateMap<OrderStatus?, OrderStatus>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<RedirectKind?, RedirectKind>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<RedirectSourceType?, RedirectSourceType>().ConvertUsing((src, dest) => src ?? dest);
         CreateMap<RedirectTargetType?, RedirectTargetType>().ConvertUsing((src, dest) => src ?? dest);

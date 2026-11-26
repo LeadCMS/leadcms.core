@@ -179,6 +179,31 @@ public class ContentTests : SimpleTableTests<Content, TestContent, ContentUpdate
     }
 
     [Fact]
+    public async Task PatchContentType_WithoutFormat_ShouldKeepFormat()
+    {
+        var contentType = await PostTest<ContentTypeDetailsDto>(
+            ContentTypesApi,
+            new ContentTypeCreateDto
+            {
+                Uid = $"mdx-type-{Guid.NewGuid():N}",
+                Format = ContentFormat.MDX,
+                SupportsComments = true,
+                SupportsCoverImage = true,
+                SupportsSEO = false,
+            },
+            HttpStatusCode.Created);
+
+        await PatchTest($"{ContentTypesApi}/{contentType!.Id}", new { supportsSEO = true });
+
+        var fetched = await GetTest<ContentTypeDetailsDto>($"{ContentTypesApi}/{contentType.Id}", HttpStatusCode.OK);
+        fetched.Should().NotBeNull();
+        fetched!.Format.Should().Be(ContentFormat.MDX);
+        fetched.SupportsComments.Should().BeTrue();
+        fetched.SupportsCoverImage.Should().BeTrue();
+        fetched.SupportsSEO.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task CreateContent_WithSeoMetadata_ShouldPersistForSeoEnabledType()
     {
         var typeUid = $"seo-enabled-{Guid.NewGuid():N}";
