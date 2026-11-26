@@ -168,7 +168,7 @@ public class MediaOptimizationService : IMediaOptimizationService
             return;
         }
 
-        image.Alpha(AlphaOption.Set);
+        image.Alpha(AlphaAction.Set);
         image.BackgroundColor = MagickColors.Transparent;
         image.ColorType = ColorType.TrueColorAlpha;
     }

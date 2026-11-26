@@ -14,13 +14,10 @@ namespace LeadCMS.Helpers;
 /// </summary>
 public static class MediaSettingsHelper
 {
-    private static readonly Lazy<HashSet<MagickFormat>> WritableFormatsLazy = new(() => MagickNET.SupportedFormats
-        .Where(format => format.SupportsWriting)
-        .Select(format => format.Format)
-        .ToHashSet());
+    private static readonly Lazy<HashSet<MagickFormat>> WritableFormatsLazy = new(LoadWritableFormats);
 
     /// <summary>
-    /// Gets the image formats MagickNET can write.
+    /// Gets the image formats MagickNET can write, or none when its native library cannot be loaded.
     /// </summary>
     public static IReadOnlySet<MagickFormat> WritableFormats => WritableFormatsLazy.Value;
 
@@ -109,5 +106,23 @@ public static class MediaSettingsHelper
         }
 
         return normalized.ToLowerInvariant();
+    }
+
+    // Every upload resolves the preferred format, so a native library that cannot load must not fail the uploads
+    // that never reach ImageMagick: documents, video, SVG, and any file while optimisation is off.
+    private static HashSet<MagickFormat> LoadWritableFormats()
+    {
+        try
+        {
+            return MagickNET.SupportedFormats
+                .Where(format => format.SupportsWriting)
+                .Select(format => format.Format)
+                .ToHashSet();
+        }
+        catch (Exception ex) when (ex is TypeInitializationException or DllNotFoundException or BadImageFormatException)
+        {
+            Log.Error(ex, "The ImageMagick native library could not be loaded, so images cannot be optimised, resized or cropped");
+            return new HashSet<MagickFormat>();
+        }
     }
 }

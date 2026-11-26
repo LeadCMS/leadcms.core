@@ -390,7 +390,7 @@ private static void EnsureTransparencyPreserved(MagickImage image, MagickFormat 
     if (!image.HasAlpha || !SupportsTransparency(targetFormat))
         return;
 
-    image.Alpha(AlphaOption.Set);
+    image.Alpha(AlphaAction.Set);
     image.BackgroundColor = MagickColors.Transparent;
     image.ColorType = ColorType.TrueColorAlpha;
 }
@@ -627,9 +627,12 @@ CREATE TABLE media (
 
 **Problem:** Images fail to optimize
 
-- **Solution:** Check ImageMagick is installed and accessible
-- Check for MagickException in logs
+- **Solution:** Check for MagickException in logs
 - Verify image file is valid
+
+**Problem:** Image uploads, resizing or cropping fail, and the log says "The ImageMagick native library could not be loaded"
+
+- **Solution:** The platform has no matching native library in `runtimes/` (for example a `linux-musl-arm64` host running a Magick.NET older than 15.1). Uploads that need no image processing (documents, video, SVG, any file while optimisation is off) still work; images need a Magick.NET build that supports the host.
 
 **Problem:** Original dimensions not extracted
 
@@ -764,8 +767,8 @@ Potential areas for expansion:
 
 ## Dependencies
 
-- **Magick.NET-Q8-AnyCPU** v14.10.2 - Image processing library
-- **ImageMagick** (native) - Required by Magick.NET
+- **Magick.NET-Q8-AnyCPU** v15.1.1 - Image processing library; ships the native ImageMagick for linux-x64, linux-arm64, linux-musl-x64, linux-musl-arm64, osx-arm64 and Windows
+- **ImageMagick** (native) - Bundled in the Magick.NET package, nothing to install
 - **Microsoft.AspNetCore.StaticFiles** - Content type resolution
 - **LeadCMS.Interfaces** - Service contracts
 
