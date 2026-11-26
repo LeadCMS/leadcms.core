@@ -92,34 +92,34 @@ public class RedirectsController : BaseController<Redirect, RedirectCreateDto, R
     {
         var entity = await FindOrThrowNotFound(id);
 
-        if (entity.IsAutoDiscovered)
-        {
-            // Suppress instead of physically deleting so the discovery process does not
-            // recreate the entry. The record is hidden from normal queries by the global
-            // query filter on IsAutoDiscoverySuppressed.
-            entity.IsAutoDiscoverySuppressed = true;
-            await dbContext.SaveChangesAsync();
-
-            // Manually record a Deleted ChangeLog entry so that sync clients see this
-            // redirect as deleted. The automatic ChangeLog produced above is a Modified
-            // entry (setting the suppression flag) which is invisible to the sync query.
-            dbContext.ChangeLogs!.Add(new ChangeLog
-            {
-                ObjectType = nameof(Redirect),
-                EntityState = EntityState.Deleted,
-                CreatedAt = DateTime.UtcNow,
-                ObjectId = entity.Id,
-                Data = JsonHelper.Serialize(entity),
-            });
-            await dbContext.SaveChangesAsync();
-        }
-        else
-        {
-            dbContext.Remove(entity);
-            await dbContext.SaveChangesAsync();
-        }
+        var suppressed = SuppressOrRemove(new List<Redirect> { entity });
+        await dbContext.SaveChangesAsync();
+        await RecordSuppressedAsDeletedAsync(suppressed);
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Deletes several redirects at once. Auto-discovered redirects are suppressed rather than
+    /// physically deleted, exactly as in <see cref="Delete(int)"/>, so that discovery does not
+    /// recreate them on the next run.
+    /// </summary>
+    [HttpDelete("bulk")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public override async Task<ActionResult> DeleteMany([FromBody] List<int> ids)
+    {
+        var suppressed = new List<Redirect>();
+
+        return await BulkDeleteHelper.ExecuteAsync(
+            dbContext,
+            dbSet,
+            ids,
+            customDelete: entities => suppressed.AddRange(SuppressOrRemove(entities)),
+            onAfterDelete: _ => RecordSuppressedAsDeletedAsync(suppressed));
     }
 
     /// <summary>
@@ -168,6 +168,60 @@ public class RedirectsController : BaseController<Redirect, RedirectCreateDto, R
             || value.ToSlug != null
             || value.ToContentId != null
             || Array.Exists(restrictedFields, f => value.NullProperties.Contains(f));
+    }
+
+    /// <summary>
+    /// Marks auto-discovered redirects as suppressed and removes all others. Suppressed rows
+    /// stay in the table as tombstones: discovery skips any source with a suppressed row, and
+    /// the global query filter on IsAutoDiscoverySuppressed hides them from normal queries.
+    /// A physical delete would leave no trace, and the next discovery run would recreate them.
+    /// </summary>
+    /// <returns>The redirects that were suppressed rather than removed.</returns>
+    private List<Redirect> SuppressOrRemove(List<Redirect> entities)
+    {
+        var suppressed = new List<Redirect>();
+
+        foreach (var entity in entities)
+        {
+            if (entity.IsAutoDiscovered)
+            {
+                entity.IsAutoDiscoverySuppressed = true;
+                suppressed.Add(entity);
+            }
+            else
+            {
+                dbContext.Remove(entity);
+            }
+        }
+
+        return suppressed;
+    }
+
+    /// <summary>
+    /// Records a Deleted ChangeLog entry for each suppressed redirect so that sync clients see
+    /// it as deleted. The automatic ChangeLog written when the suppression flag was saved is a
+    /// Modified entry, which the sync query does not report.
+    /// </summary>
+    private async Task RecordSuppressedAsDeletedAsync(List<Redirect> suppressed)
+    {
+        if (suppressed.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var entity in suppressed)
+        {
+            dbContext.ChangeLogs!.Add(new ChangeLog
+            {
+                ObjectType = nameof(Redirect),
+                EntityState = EntityState.Deleted,
+                CreatedAt = DateTime.UtcNow,
+                ObjectId = entity.Id,
+                Data = JsonHelper.Serialize(entity),
+            });
+        }
+
+        await dbContext.SaveChangesAsync();
     }
 }
 

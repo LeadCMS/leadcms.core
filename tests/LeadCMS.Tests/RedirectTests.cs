@@ -373,6 +373,72 @@ public class RedirectTests : SimpleTableTests<Redirect, TestRedirect, RedirectUp
             "suppressed auto-discovered redirects must not be re-created by the discover process");
     }
 
+    [Fact]
+    public async Task BulkDelete_AutoDiscoveredRedirects_SuppressesAndDoesNotReDiscover()
+    {
+        var uid = Guid.NewGuid().ToString("N")[..8];
+        var first = await CreateAutoDiscoveredRedirectAsync($"bulk-supp-a-{uid}");
+        var second = await CreateAutoDiscoveredRedirectAsync($"bulk-supp-b-{uid}");
+
+        // The admin UI deletes selected rows through the bulk endpoint.
+        await DeleteTest("/api/redirects/bulk", new[] { first.Id, second.Id });
+
+        await GetTest($"/api/redirects/{first.Id}", HttpStatusCode.NotFound);
+        await GetTest($"/api/redirects/{second.Id}", HttpStatusCode.NotFound);
+
+        var redirectsAfter = await DiscoverAsync();
+
+        redirectsAfter.Should().NotContain(
+            r => r.SourceType == RedirectSourceType.ContentSlug &&
+                (r.FromSlug == first.FromSlug || r.FromSlug == second.FromSlug),
+            "auto-discovered redirects deleted in bulk must stay suppressed on the next discovery run");
+    }
+
+    [Fact]
+    public async Task BulkDelete_MixedAutoAndManualRedirects_SuppressesAutoAndRemovesManual()
+    {
+        var uid = Guid.NewGuid().ToString("N")[..8];
+        var auto = await CreateAutoDiscoveredRedirectAsync($"bulk-mixed-{uid}");
+
+        var manual = new TestRedirect($"bulk-mixed-{uid}");
+        var manualLocation = await PostTest("/api/redirects", manual);
+        var manualId = int.Parse(manualLocation.Split('/').Last());
+
+        await DeleteTest("/api/redirects/bulk", new[] { auto.Id, manualId });
+
+        var redirectsAfter = await DiscoverAsync();
+
+        redirectsAfter.Should().NotContain(
+            r => r.SourceType == RedirectSourceType.ContentSlug && r.FromSlug == auto.FromSlug,
+            "the auto-discovered redirect must stay suppressed");
+        redirectsAfter.Should().NotContain(r => r.FromPath == manual.FromPath);
+
+        // A manual redirect is physically deleted, not suppressed: the same source can be
+        // created again without hitting the unique index on from_path.
+        await PostTest("/api/redirects", manual);
+    }
+
+    [Fact]
+    public async Task Sync_AfterBulkDeleteAutoDiscoveredRedirects_ShouldAppearInDeleted()
+    {
+        var uid = Guid.NewGuid().ToString("N")[..8];
+        var first = await CreateAutoDiscoveredRedirectAsync($"bulk-sync-a-{uid}");
+        var second = await CreateAutoDiscoveredRedirectAsync($"bulk-sync-b-{uid}");
+
+        var initialSync = await GetRedirectSyncResult("/api/redirects/sync");
+        var syncToken = initialSync!.NextSyncToken;
+        syncToken.Should().NotBeNullOrWhiteSpace();
+
+        await DeleteTest("/api/redirects/bulk", new[] { first.Id, second.Id });
+
+        var syncResult = await GetRedirectSyncResult($"/api/redirects/sync?syncToken={syncToken}");
+
+        syncResult.Should().NotBeNull();
+        syncResult!.Deleted.Should().Contain(
+            new[] { first.Id, second.Id },
+            "bulk-deleting auto-discovered redirects must be visible to sync clients");
+    }
+
     // -------------------------------------------------------------------------
     // Duplicate source tests
     // -------------------------------------------------------------------------
@@ -782,6 +848,38 @@ public class RedirectTests : SimpleTableTests<Redirect, TestRedirect, RedirectUp
         var from = new RedirectUpdateDto();
         to.ToPath = from.ToPath = $"{to.ToPath}-updated";
         return from;
+    }
+
+    /// <summary>
+    /// Creates content with slug <paramref name="oldSlug"/>, renames it, runs discovery and
+    /// returns the auto-discovered redirect from the old slug.
+    /// </summary>
+    private async Task<RedirectDetailsDto> CreateAutoDiscoveredRedirectAsync(string oldSlug)
+    {
+        var content = new TestContent(oldSlug);
+        content.Slug = oldSlug;
+        var location = await PostTest("/api/content", content);
+        var created = await GetTest<ContentDetailsDto>(location);
+        await PatchTest($"/api/content/{created!.Id}", new ContentUpdateDto { Slug = $"{oldSlug}-renamed" });
+
+        var redirects = await DiscoverAsync();
+
+        return redirects.Single(r =>
+            r.SourceType == RedirectSourceType.ContentSlug &&
+            r.FromSlug == oldSlug &&
+            r.IsAutoDiscovered);
+    }
+
+    private async Task<List<RedirectDetailsDto>> DiscoverAsync()
+    {
+        var response = await Request(HttpMethod.Post, "/api/redirects/discover", new object());
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var redirects = JsonHelper.Deserialize<List<RedirectDetailsDto>>(
+            await response.Content.ReadAsStringAsync());
+
+        redirects.Should().NotBeNull();
+        return redirects!;
     }
 
     private async Task<RedirectSyncResult?> GetRedirectSyncResult(string url)
