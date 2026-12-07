@@ -31,6 +31,7 @@ public class OrderCreateDto
 
     public bool TestOrder { get; set; } = false;
 
+    [ValidJson]
     public string? Data { get; set; }
 
     [Optional]
@@ -63,6 +64,7 @@ public class OrderUpdateDto : IPatchDto
 
     public bool? TestOrder { get; set; }
 
+    [ValidJson]
     public string? Data { get; set; }
 
     public string? Source { get; set; }
@@ -135,6 +137,7 @@ public class OrderImportDto : BaseImportDto
     public bool? TestOrder { get; set; }
 
     [Optional]
+    [ValidJson]
     public string? Data { get; set; }
 
     [Optional]
