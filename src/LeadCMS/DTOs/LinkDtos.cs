@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using CsvHelper.Configuration.Attributes;
+using LeadCMS.Constants;
 using LeadCMS.DataAnnotations;
 using LeadCMS.Infrastructure;
 
@@ -12,15 +13,19 @@ namespace LeadCMS.DTOs;
 
 public class LinkCreateDto
 {
+    [MaxLength(LinkLimits.UidMaxLength)]
     public string? Uid { get; set; }
 
     [Required]
+    [MaxLength(LinkLimits.DestinationMaxLength)]
     public string Destination { get; set; } = string.Empty;
 
     [Required]
+    [MaxLength(LinkLimits.NameMaxLength)]
     public string Name { get; set; } = string.Empty;
 
     [Optional]
+    [MaxLength(LinkLimits.SourceMaxLength)]
     public string? Source { get; set; }
 }
 
@@ -30,13 +35,20 @@ public class LinkUpdateDto : IPatchDto
     [JsonIgnore]
     public HashSet<string> NullProperties { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+    [MinLength(1)]
+    [MaxLength(LinkLimits.UidMaxLength)]
     public string? Uid { get; set; }
 
+    [MinLength(1)]
+    [MaxLength(LinkLimits.DestinationMaxLength)]
     public string? Destination { get; set; }
 
+    [MinLength(1)]
+    [MaxLength(LinkLimits.NameMaxLength)]
     public string? Name { get; set; }
 
     [Optional]
+    [MaxLength(LinkLimits.SourceMaxLength)]
     public string? Source { get; set; }
 }
 
