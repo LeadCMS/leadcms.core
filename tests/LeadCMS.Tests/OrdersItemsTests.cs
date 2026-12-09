@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace LeadCMS.Tests;
 
@@ -217,6 +218,31 @@ public class OrdersItemsTests : TableWithFKTests<OrderItem, TestOrderItem, Order
             // When order currency matches the primary currency (USD), exchange rate is treated as 1
             addedOrderItem.Total.Should().Be(addedOrderItem.CurrencyTotal);
         }
+    }
+
+    [Fact]
+    public async Task PatchWithNullOrderKeepsItemOnItsOrderTest()
+    {
+        var orderDetails = await CreateFKItem();
+        var orderItemUrl = await PostTest(itemsUrl, new TestOrderItem(string.Empty, orderDetails.Item1));
+        var orderBefore = await GetTest<OrderDetailsDto>(orderDetails.Item2);
+
+        // The admin sends the whole row back, and rows in the list carry "order": null.
+        var payload = new JsonObject
+        {
+            ["productName"] = "Renamed",
+            ["order"] = null,
+        };
+
+        await PatchTest(orderItemUrl, payload);
+
+        var updatedItem = await GetTest<OrderItemDetailsDto>(orderItemUrl);
+        updatedItem!.ProductName.Should().Be("Renamed");
+        updatedItem.OrderId.Should().Be(orderDetails.Item1);
+
+        var orderAfter = await GetTest<OrderDetailsDto>(orderDetails.Item2);
+        orderAfter!.Total.Should().Be(orderBefore!.Total);
+        orderAfter.Quantity.Should().Be(orderBefore.Quantity);
     }
 
     [Fact]

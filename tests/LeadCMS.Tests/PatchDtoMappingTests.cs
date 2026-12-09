@@ -40,6 +40,39 @@ public class PatchDtoMappingTests
     }
 
     [Fact]
+    public void Patch_WithNullForMemberTheDtoDoesNotDeclare_KeepsStoredValue()
+    {
+        var order = new Order();
+        var orderItem = new OrderItem { ProductName = "Original", Order = order, Source = "admin" };
+        var patch = new OrderItemUpdateDto { ProductName = "Renamed" };
+        patch.NullProperties.Add("order");
+        patch.NullProperties.Add("source");
+
+        Mapper.Map(patch, orderItem);
+
+        orderItem.ProductName.Should().Be("Renamed");
+        orderItem.Order.Should().BeSameAs(order);
+        orderItem.Source.Should().Be("admin");
+    }
+
+    [Fact]
+    public void Patch_WithNulls_ClearsOnlyMembersTheDtoDeclares()
+    {
+        var contact = new Contact();
+        var order = new Order { AffiliateName = "partner", Contact = contact, ContactIp = "10.0.0.1" };
+        var patch = new OrderUpdateDto();
+        patch.NullProperties.Add("affiliateName");
+        patch.NullProperties.Add("contact");
+        patch.NullProperties.Add("contactIp");
+
+        Mapper.Map(patch, order);
+
+        order.AffiliateName.Should().BeNull();
+        order.Contact.Should().BeSameAs(contact);
+        order.ContactIp.Should().Be("10.0.0.1");
+    }
+
+    [Fact]
     public void PatchDtos_WithoutValueTypeMember_KeepStoredValue()
     {
         var patchTypeMaps = Mapper.ConfigurationProvider.Internal().GetAllTypeMaps()
