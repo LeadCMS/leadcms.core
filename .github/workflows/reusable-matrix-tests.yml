@@ -132,3 +132,5 @@ jobs:
                   files: "${{ matrix.group }}.trx"
                   check_name: .NET Tests / ${{ matrix.group }}
                   large_files: true
+                  # The job's token cannot comment on pull requests; the results are in the check run and the job summary.
+                  comment_mode: "off"
