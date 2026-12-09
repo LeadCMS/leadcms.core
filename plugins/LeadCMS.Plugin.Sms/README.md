@@ -153,19 +153,16 @@ Feel free to add support for more SMS providers! Raise a pull request (PR) with 
 
 ## API Endpoints
 
-### SMS Management
+Both endpoints authenticate with the header `Authentication: Bearer <SMSACCESSKEY>` and answer 401 without it.
 
-- **POST `/api/messages/send`** - Send SMS message
-  - Input: Recipient phone number, message content, sender ID
-  - Output: Message ID, delivery status, gateway used
+- **POST `/api/messages/sms`** - Send an SMS
+  - Body: `{ "recipient": "+447911123456", "message": "..." }`; the recipient must be an international number with a leading plus
+  - The SMS is logged with the recipient in E.164 form and sent through the gateway configured for its country
 
-- **GET `/api/messages/{id}/status`** - Get SMS delivery status
-  - Input: Message ID
-  - Output: Current delivery status, timestamps, gateway information
-
-- **GET `/api/messages/logs`** - Retrieve SMS logs with filtering
-  - Input: Date range, recipient, status filters
-  - Output: Paginated list of SMS logs with delivery details
+- **GET `/api/messages/sms`** - List the SMS sent, newest first
+  - Query, all optional: `recipient` (a phone number; a number without a plus is read as international), `from` and `to` (ISO 8601 date-times bounding the creation time, inclusive; a time without an offset is UTC), `before` (only SMS with a smaller id), `limit` (1-1000, default 100)
+  - Response: `{ "items": [ { "id", "createdAt", "recipient", "sender", "message", "status" } ], "nextBefore" }`, where `status` is `sent` or `not_sent` and `nextBefore` is the last item's id when the page is full, otherwise null; pass it as `before` to get the next page
+  - An invalid `recipient` or `limit` returns 422 with problem details
 
 ## Best Practices
 
