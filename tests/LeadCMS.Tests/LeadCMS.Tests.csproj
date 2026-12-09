@@ -54,6 +54,7 @@
     <ProjectReference Include="..\..\plugins\LeadCMS.Plugin.TestPlugin\LeadCMS.Plugin.TestPlugin.csproj" />
     <ProjectReference Include="..\..\plugins\LeadCMS.Plugin.Site\LeadCMS.Plugin.Site.csproj" />
     <ProjectReference Include="..\..\plugins\LeadCMS.Plugin.EmailSync\LeadCMS.Plugin.EmailSync.csproj" />
+    <ProjectReference Include="..\..\plugins\LeadCMS.Plugin.Sms\LeadCMS.Plugin.Sms.csproj" />
     <ProjectReference Include="..\..\src\LeadCMS\LeadCMS.csproj" />
   </ItemGroup>
 
