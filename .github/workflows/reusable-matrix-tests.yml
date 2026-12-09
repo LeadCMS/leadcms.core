@@ -64,23 +64,35 @@ jobs:
                       # Catch-all: negation of every class prefix above.
                       # Self-maintaining — no update needed when adding new test classes.
                       # Only update when a new keyword is added to one of the named groups above.
-                      filter: "!FullyQualifiedName~.Tests.Email&!FullyQualifiedName~.Tests.Imap&!Full\
-                          yQualifiedName~.Tests.Campaign&!FullyQualifiedName~.T\
-                          ests.Sequence&!FullyQualifiedName~.Tests.Deploy&!Full\
-                          yQualifiedName~.Tests.Contact&!FullyQualifiedName~.Te\
-                          sts.Deal&!FullyQualifiedName~.Tests.Segment&!FullyQua\
-                          lifiedName~.Tests.Language&!FullyQualifiedName~.Tests\
-                          .Phone&!FullyQualifiedName~.Tests.Content&!FullyQuali\
-                          fiedName~.Tests.Media&!FullyQualifiedName~.Tests.File\
-                          &!FullyQualifiedName~.Tests.Mdx&!FullyQualifiedName~.\
-                          Tests.Static&!FullyQualifiedName~.Tests.Translation&!\
-                          FullyQualifiedName~.Tests.AI&!FullyQualifiedName~.Tes\
-                          ts.Link&!FullyQualifiedName~.Tests.Setting&!FullyQual\
-                          ifiedName~.Tests.Config&!FullyQualifiedName~.Tests.Au\
-                          th&!FullyQualifiedName~.Tests.Identity&!FullyQualifie\
-                          dName~.Tests.User&!FullyQualifiedName~.Tests.Account&\
-                          !FullyQualifiedName~.Tests.Password&!FullyQualifiedNa\
-                          me~.Tests.Plugin&!FullyQualifiedName~.Tests.ChangeLog"
+                      # Negate with "FullyQualifiedName!~": a leading "!" is not valid filter
+                      # syntax, and dotnet test then runs no tests and still passes.
+                      filter: "FullyQualifiedName!~.Tests.Email&\
+                          FullyQualifiedName!~.Tests.Imap&\
+                          FullyQualifiedName!~.Tests.Campaign&\
+                          FullyQualifiedName!~.Tests.Sequence&\
+                          FullyQualifiedName!~.Tests.Deploy&\
+                          FullyQualifiedName!~.Tests.Contact&\
+                          FullyQualifiedName!~.Tests.Deal&\
+                          FullyQualifiedName!~.Tests.Segment&\
+                          FullyQualifiedName!~.Tests.Language&\
+                          FullyQualifiedName!~.Tests.Phone&\
+                          FullyQualifiedName!~.Tests.Content&\
+                          FullyQualifiedName!~.Tests.Media&\
+                          FullyQualifiedName!~.Tests.File&\
+                          FullyQualifiedName!~.Tests.Mdx&\
+                          FullyQualifiedName!~.Tests.Static&\
+                          FullyQualifiedName!~.Tests.Translation&\
+                          FullyQualifiedName!~.Tests.AI&\
+                          FullyQualifiedName!~.Tests.Link&\
+                          FullyQualifiedName!~.Tests.Setting&\
+                          FullyQualifiedName!~.Tests.Config&\
+                          FullyQualifiedName!~.Tests.Auth&\
+                          FullyQualifiedName!~.Tests.Identity&\
+                          FullyQualifiedName!~.Tests.User&\
+                          FullyQualifiedName!~.Tests.Account&\
+                          FullyQualifiedName!~.Tests.Password&\
+                          FullyQualifiedName!~.Tests.Plugin&\
+                          FullyQualifiedName!~.Tests.ChangeLog"
         steps:
             - name: Checkout (for docker-compose files)
               uses: actions/checkout@v4
