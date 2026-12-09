@@ -2,7 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the samples root for full license information.
 // </copyright>
 
+using System.Text.Json;
+using LeadCMS.Helpers;
 using LeadCMS.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 
 namespace LeadCMS.Tests;
 
@@ -496,6 +499,63 @@ public class OrdersTests : TableWithFKTests<Order, TestOrder, OrderUpdateDto, IE
     }
 
     [Fact]
+    public async Task CreateOrderWithInvalidJsonDataIsRejectedTest()
+    {
+        var fkItem = await CreateFKItem();
+        var order = new TestOrder(Guid.NewGuid().ToString("N")[..8], fkItem.Item1) { Data = "not json" };
+
+        var response = await Request(HttpMethod.Post, itemsUrl, order);
+
+        await AssertDataFieldErrorAsync(response);
+    }
+
+    [Fact]
+    public async Task UpdateOrderWithInvalidJsonDataIsRejectedTest()
+    {
+        var orderDetails = await CreateItem();
+
+        var response = await Patch(orderDetails.Item2, new Dictionary<string, object?> { ["data"] = "not json" });
+
+        await AssertDataFieldErrorAsync(response);
+    }
+
+    [Theory]
+    [InlineData("123")]
+    [InlineData("{\"a\":1}")]
+    [InlineData("\"text\"")]
+    public async Task CreateAndUpdateOrderWithValidJsonDataTest(string data)
+    {
+        var fkItem = await CreateFKItem();
+        var order = new TestOrder(Guid.NewGuid().ToString("N")[..8], fkItem.Item1) { Data = data };
+
+        var location = await PostTest(itemsUrl, order);
+        var created = await GetTest<OrderDetailsDto>(location);
+        CompactJson(created!.Data!).Should().Be(CompactJson(data));
+
+        await PatchTest(location, new Dictionary<string, object?> { ["data"] = "[1,2]" });
+        var updated = await GetTest<OrderDetailsDto>(location);
+        CompactJson(updated!.Data!).Should().Be("[1,2]");
+    }
+
+    [Fact]
+    public async Task ImportOrderWithInvalidJsonDataIsRejectedTest()
+    {
+        TrackEntityType<Order>();
+
+        var fkItem = await CreateFKItem();
+        var importPayload = new[]
+        {
+            new { refNo = $"imp{Guid.NewGuid():N}"[..12], contactId = fkItem.Item1, currency = "EUR", data = "not json" },
+        };
+
+        var response = await Request(HttpMethod.Post, $"{itemsUrl}/import", importPayload);
+        var body = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().NotBe(HttpStatusCode.InternalServerError);
+        body.Should().Contain("Data must be valid JSON");
+    }
+
+    [Fact]
     public async Task ImportFileWithoutContactId()
     {
         TrackEntityType<Order>();
@@ -633,4 +693,16 @@ public class OrdersTests : TableWithFKTests<Order, TestOrder, OrderUpdateDto, IE
 
         return (fkItem!.Id, fkUrl);
     }
+
+    private static async Task AssertDataFieldErrorAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        var problemDetails = JsonHelper.Deserialize<ValidationProblemDetails>(await response.Content.ReadAsStringAsync());
+        problemDetails!.Errors.Should().ContainKey("Data");
+        problemDetails.Errors["Data"].Should().Contain("Data must be valid JSON");
+    }
+
+    // jsonb normalizes whitespace, so compare the compact form.
+    private static string CompactJson(string json) => JsonSerializer.Serialize(JsonDocument.Parse(json).RootElement);
 }
