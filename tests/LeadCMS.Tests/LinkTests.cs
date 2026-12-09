@@ -9,6 +9,12 @@ namespace LeadCMS.Tests;
 
 public class LinkTests : BaseTestAutoLogin
 {
+    public LinkTests()
+    {
+        TrackEntityType<Link>();
+        TrackEntityType<LinkLog>();
+    }
+
     [Fact]
     public async Task CreateAndFollowLinkTest()
     {
@@ -92,7 +98,7 @@ public class LinkTests : BaseTestAutoLogin
 
         await PostTest("/api/links", payload);
     }
-}
+
     [Fact]
     public async Task ImportLinksWithoutUid_GeneratesDistinctUids()
     {
