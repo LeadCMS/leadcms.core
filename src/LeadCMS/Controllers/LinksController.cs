@@ -51,4 +51,14 @@ public class LinksController : BaseControllerWithImport<Link, LinkCreateDto, Lin
     {
         return base.Sync(syncToken, query);
     }
+
+    protected override Task SaveRangeAsync(List<Link> newRecords)
+    {
+        foreach (var link in newRecords.Where(l => string.IsNullOrEmpty(l.Uid)))
+        {
+            link.Uid = UidHelper.Generate();
+        }
+
+        return base.SaveRangeAsync(newRecords);
+    }
 }

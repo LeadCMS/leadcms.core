@@ -116,6 +116,8 @@ public static class PatchDtoExtensions
         where TEntity : class
     {
         var nullabilityContext = new System.Reflection.NullabilityInfoContext();
+        var bindingFlags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase;
+        var dtoType = dto.GetType();
 
         // Collect surrogate identity property names to skip
         var surrogateIdentityNames = typeof(TEntity)
@@ -132,9 +134,14 @@ public static class PatchDtoExtensions
                 continue;
             }
 
-            var propertyInfo = typeof(TEntity).GetProperty(
-                propertyName,
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+            // Only a member the DTO declares can be cleared: a null for anything else (e.g. a navigation
+            // such as "order" sent back with the whole row) is not part of the update.
+            if (dtoType.GetProperty(propertyName, bindingFlags) == null)
+            {
+                continue;
+            }
+
+            var propertyInfo = typeof(TEntity).GetProperty(propertyName, bindingFlags);
 
             if (propertyInfo != null && propertyInfo.CanWrite)
             {
