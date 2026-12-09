@@ -6,10 +6,12 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using LeadCMS.DataAnnotations;
 using LeadCMS.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LeadCMS.Plugin.Sms.Entities;
 
 [Table("sms_log")]
+[Index(nameof(Recipient), nameof(Id))]
 [SupportsElastic]
 [SupportsChangeLog]
 public class SmsLog : BaseCreateByEntity
