@@ -16,7 +16,7 @@ on:
                 description: ".NET SDK version"
                 required: false
                 type: string
-                default: 8.0.x
+                default: 10.0.x
 
 jobs:
     test:
@@ -119,7 +119,7 @@ jobs:
                   TEST_FILTER: ${{ matrix.filter }}
                   TEST_GROUP: ${{ matrix.group }}
               run: |
-                  dotnet test tests/LeadCMS.Tests/bin/${{ inputs.build-config }}/net8.0/LeadCMS.Tests.dll \
+                  dotnet test tests/LeadCMS.Tests/bin/${{ inputs.build-config }}/net10.0/LeadCMS.Tests.dll \
                     --logger "trx;LogFileName=${TEST_GROUP}.trx" \
                     --filter "${TEST_FILTER}" \
                     --verbosity normal \

@@ -1,12 +1,16 @@
 #See https://aka.ms/containerfastmode to understand how Visual Studio uses this Dockerfile to build your images for faster debugging.
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS base
 WORKDIR /app
 EXPOSE 80
 
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG VERSION=0.0.0
 WORKDIR /src
+# Copy Directory.Build.targets before the restore so the solution-wide NuGetAuditMode=direct
+# applies in this layer too; otherwise the .NET 10 SDK defaults to auditing transitive packages
+# here and the restore emits NU1902/NU1903 warnings (cosmetic, but noisy).
+COPY ["Directory.Build.targets", "./"]
 COPY ["src/LeadCMS/LeadCMS.csproj", "src/LeadCMS/"]
 RUN dotnet restore "src/LeadCMS/LeadCMS.csproj"
 COPY . .
