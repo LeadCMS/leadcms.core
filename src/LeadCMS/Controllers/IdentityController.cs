@@ -22,7 +22,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace LeadCMS.Controllers;
 
-[AllowAnonymous]
 [Route("api/[controller]")]
 public class IdentityController : ControllerBase
 {
@@ -53,6 +52,7 @@ public class IdentityController : ControllerBase
         this.configuration = configuration;
     }
 
+    [AllowAnonymous]
     [HttpGet("azure-login")]
     public IActionResult AzureLogin(string returnUrl = "/")
     {
@@ -71,6 +71,7 @@ public class IdentityController : ControllerBase
         return Challenge(properties, "AzureAdOpenID");
     }
 
+    [AllowAnonymous]
     [HttpGet("azure-login-callback")]
     public async Task<IActionResult> AzureLoginCallback(string returnUrl = "/")
     {
@@ -94,6 +95,7 @@ public class IdentityController : ControllerBase
         return Ok(new { token = accessToken, tokenType = "Bearer" });
     }
 
+    [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -106,6 +108,7 @@ public class IdentityController : ControllerBase
         return Ok(token);
     }
 
+    [AllowAnonymous]
     [HttpPost("forgot-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -147,6 +150,7 @@ public class IdentityController : ControllerBase
         return Ok();
     }
 
+    [AllowAnonymous]
     [HttpPost("reset-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -204,6 +208,7 @@ public class IdentityController : ControllerBase
         return Ok();
     }
 
+    [AllowAnonymous]
     [HttpPost("exchange-token")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -222,6 +227,7 @@ public class IdentityController : ControllerBase
         }
     }
 
+    [AllowAnonymous]
     [HttpPost("device/initiate")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
@@ -232,6 +238,7 @@ public class IdentityController : ControllerBase
         return Ok(deviceAuth);
     }
 
+    [AllowAnonymous]
     [HttpPost("device/poll")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -75,7 +75,7 @@ public class MediaController : ControllerBase
 
         using var fileStream = imageCreateDto.File.OpenReadStream();
         var imageInBytes = new byte[incomingFileSize];
-        await fileStream.ReadAsync(imageInBytes, 0, (int)imageCreateDto.File.Length);
+        await fileStream.ReadExactlyAsync(imageInBytes);
 
         var optimizationResult = await mediaOptimizationService.OptimizeAsync(new MediaOptimizationRequest
         {
@@ -531,7 +531,7 @@ public class MediaController : ControllerBase
 
             using var fileStream = mediaUpdateDto.File.OpenReadStream();
             var imageInBytes = new byte[incomingFileSize];
-            await fileStream.ReadAsync(imageInBytes, 0, (int)mediaUpdateDto.File.Length);
+            await fileStream.ReadExactlyAsync(imageInBytes);
 
             var optimizationResult = await mediaOptimizationService.OptimizeAsync(new MediaOptimizationRequest
             {

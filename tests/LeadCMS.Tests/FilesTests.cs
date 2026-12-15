@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace LeadCMS.Tests;
@@ -69,6 +70,40 @@ public class FilesTests : BaseTestAutoLogin
 
         Logout();
         await PostTest("/api/files", testFile, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task CreateFileWithTruncatedBodyTest()
+    {
+        // Arrange — build a multipart/form-data body by hand whose File part is present but whose
+        // closing boundary is missing, i.e. the upload stream ends mid-part. This is the realistic
+        // "truncated upload" case: the client began sending a file but the body stopped early.
+        var boundary = "LeadCMSTruncatedBoundary1234567890abcdef";
+        var body = new StringBuilder();
+        body.Append("--").Append(boundary).Append("\r\n");
+        body.Append("Content-Disposition: form-data; name=\"File\"; filename=\"truncated.txt\"\r\n");
+        body.Append("Content-Type: text/plain\r\n");
+        body.Append("\r\n");
+        body.Append("the start of the file content that will be cut off before the closing boundary");
+
+        // Note: the terminating "\r\n--" + boundary + "--\r\n" is deliberately omitted so the body
+        // ends while the multipart parser is still inside the File part.
+        var bodyBytes = Encoding.UTF8.GetBytes(body.ToString());
+
+        using var content = new ByteArrayContent(bodyBytes);
+        content.Headers.TryAddWithoutValidation("Content-Type", $"multipart/form-data; boundary={boundary}");
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/files") { Content = content };
+        request.Headers.Authorization = GetAuthenticationHeaderValue();
+
+        // Act
+        var response = await client.SendAsync(request);
+
+        // Assert — the truncated stream is rejected during model binding (the multipart reader hits
+        // end-of-stream and throws IOException, which surfaces as an invalid model state → 422).
+        // It is NOT a 500 and NOT silently accepted: the controller's synchronous
+        // Stream.ReadExactly (FilesController.cs:41) never runs.
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]
