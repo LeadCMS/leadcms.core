@@ -64,20 +64,7 @@
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
-    <!--
-         Microsoft.Identity.Web pinned to 3.8.4. GHSA-699m-v2jh-245p (fixed in
-         3.16.0) is a user-context isolation issue in the interactive sign-in +
-         delegated downstream API flow: it affects apps that acquire tokens on
-         behalf of a signed-in user to call downstream APIs with delegated
-         permissions. LeadCMS only uses the package to (a) validate inbound
-         Azure AD bearer tokens (AddMicrosoftIdentityWebApi) and (b) optionally
-         support cookie-based interactive login (AddMicrosoftIdentityWebApp);
-         it never calls any downstream API on behalf of the signed-in user (no
-         ITokenAcquisition / AcquireToken / DownstreamApi usage anywhere in the
-         codebase), so the vulnerable code path is not reachable. NU1902 is
-         suppressed for this reason; the version stays per the approved
-         minimal-scope decision for the .NET 10 upgrade. -->
-    <PackageReference Include="Microsoft.Identity.Web" Version="3.8.4" NoWarn="NU1902" />
+    <PackageReference Include="Microsoft.Identity.Web" Version="3.16.0" />
     <PackageReference Include="Quartz.Extensions.Hosting" Version="3.8.1" />
     <PackageReference Include="Serilog.AspNetCore" Version="7.0.0" />
     <PackageReference Include="Serilog.Enrichers.Environment" Version="2.3.0" />
