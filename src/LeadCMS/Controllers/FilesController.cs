@@ -38,7 +38,7 @@ namespace LeadCMS.Controllers
 
             using var fileStream = fileCreateDto.File.OpenReadStream();
             var fileInBytes = new byte[incomingFileSize];
-            fileStream.Read(fileInBytes, 0, (int)fileCreateDto.File.Length);
+            fileStream.ReadExactly(fileInBytes);
 
             var scopeAndFileExists = await pgDbContext!.Files!.Where(e => e.ScopeUid == fileCreateDto.ScopeUid && e.Name == incomingFileName!).ToArrayAsync();
             if (scopeAndFileExists.Any())

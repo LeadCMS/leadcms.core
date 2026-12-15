@@ -7,6 +7,28 @@
   <PropertyGroup>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <CodeAnalysisRuleSet>$(MSBuildThisFileDirectory)\CodeAnalysis.ruleset</CodeAnalysisRuleSet>
+    <!--
+         NuGet audit mode is pinned to "direct" (the .NET 8 SDK default) for the
+         whole solution. The .NET 10 SDK defaults NuGetAuditMode to "all" — i.e.
+         transitive dependencies are audited too — but only for net10.0+ TFMs, so
+         retargeting from net8.0 to net10.0 newly surfaces vulnerabilities in
+         transitive packages of dependencies this solution keeps frozen by design
+         (see the excluded-packages decision in the .NET 10 upgrade spec):
+           - AutoMapper 12.0.1 (via AutoMapper.Extensions.Microsoft.DependencyInjection)
+           - MimeKit 4.9.0 (via the pinned MailKit 4.9.0 — see the pin rationale in
+             src/LeadCMS/LeadCMS.csproj)
+           - System.Security.Cryptography.Pkcs / .Xml and Microsoft.Bcl.Cryptography
+             (transitive dependencies of the pinned Microsoft.Identity.Web 3.8.4 and
+             of Microsoft.IdentityModel 8.19.2, which JwtBearer 10.0.16 requires)
+         None of these may be bumped under the approved minimal scope, and per-package
+         NoWarn cannot be attached to transitive dependencies. "direct" keeps the
+         audit posture the solution has had since it moved to net8.0: every direct
+         package reference is still audited, and the two direct packages with known
+         advisories are individually suppressed with a documented rationale following
+         the MailKit pattern (MailKit itself and Microsoft.Identity.Web — see
+         src/LeadCMS/LeadCMS.csproj). Revisit if any frozen package is ever upgraded.
+    -->
+    <NuGetAuditMode>direct</NuGetAuditMode>
   </PropertyGroup>
 
   <ItemGroup> 

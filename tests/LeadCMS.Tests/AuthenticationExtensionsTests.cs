@@ -87,6 +87,52 @@ public class AuthenticationExtensionsTests : BaseTestAutoLogin
     }
 
     [Fact]
+    public async Task ChangePassword_WithAnonymousRequest_ShouldReturnUnauthorized()
+    {
+        // Arrange — change-password is [Authorize]; the class-level [AllowAnonymous] that used to
+        // override it was removed under analyzer ASP0026 (deviation D4), so an anonymous caller must
+        // now be rejected with 401. Log out to drop the bearer token and pin that enforcement.
+        Logout();
+        var changePasswordRequest = new { currentPassword = "AnyCurrentPassword", newPassword = "AnyNewPassword" };
+
+        // Act
+        var response = await Request(HttpMethod.Post, "/api/identity/change-password", changePasswordRequest);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task DeviceAuthFlow_VerifyWithAnonymousRequest_ShouldReturnUnauthorized()
+    {
+        // Arrange — device/verify is [Authorize]; an anonymous caller must be rejected with 401
+        // (enforcement that became effective when the class-level [AllowAnonymous] was removed, D4).
+        Logout();
+        var verifyRequest = new { userCode = "INVALID-CODE" };
+
+        // Act
+        var response = await Request(HttpMethod.Post, "/api/identity/device/verify", verifyRequest);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task DeviceAuthFlow_DenyWithAnonymousRequest_ShouldReturnUnauthorized()
+    {
+        // Arrange — device/deny is [Authorize]; an anonymous caller must be rejected with 401
+        // (enforcement that became effective when the class-level [AllowAnonymous] was removed, D4).
+        Logout();
+        var denyRequest = new { userCode = "INVALID-CODE" };
+
+        // Act
+        var response = await Request(HttpMethod.Post, "/api/identity/device/deny", denyRequest);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task DeviceAuthService_GeneratesValidUserCodes()
     {
         // Arrange
